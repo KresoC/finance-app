@@ -1579,3 +1579,15 @@ td.inactive-cell.col-current { background: #f0f9ff; }
 .rem-note { font-size: 0.7rem; color: #b45309; }
 .rem-amt { flex: 0 0 auto; font-weight: 600; white-space: nowrap; }
 .stat-card .stat-sub { font-size: 0.74rem; color: #64748b; margin-top: 4px; line-height: 1.35; }
+
+/* Ulaganja → Zarada po ulaganju */
+.earn-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.earn-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; }
+.earn-list li.earn-done { background: #f8fafc; }
+.earn-main { flex: 1 1 auto; min-width: 0; }
+.earn-title { font-weight: 600; font-size: 0.92rem; color: #0f172a; }
+.earn-meta { font-size: 0.74rem; color: #64748b; margin-top: 2px; }
+.earn-right { flex: 0 0 auto; text-align: right; }
+.earn-amt { font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
+.earn-status { font-size: 0.7rem; color: #b45309; margin-top: 2px; white-space: nowrap; }
+.earn-status.done { color: #15803d; }

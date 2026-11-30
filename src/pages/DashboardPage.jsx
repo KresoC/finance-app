@@ -4,7 +4,7 @@ import {
   fmtEUR, currentMonthIdx, activeBillingMonth, currentBalance, projectionYearEnd, chainedProjectionYearEnd,
   plannedEndOfYear, plannedIncomeMonth, plannedExpenseMonth, actualIncomeMonth,
   actualExpenseMonth, plannedBalanceEndMonth, actualBalanceEndMonth, dayOfMonthFraction,
-  startMonthIdx, startIsThisYear, isPlacaCat, decSalaryNextJan, forecastRemaining, forecastRemainingDetail, MONTHS_HR, MONTHS_LONG
+  startMonthIdx, startIsThisYear, isPlacaCat, decSalaryNextJan, forecastRemaining, forecastRemainingDetail, invPrincipalAtCost, MONTHS_HR, MONTHS_LONG
 } from '../utils/finance.js';
 
 function HeroCard({ state }) {
@@ -36,7 +36,7 @@ function HeroCard({ state }) {
 
 function activeInvReturns(state) {
   return (state.investments || [])
-    .filter(i => i.status === 'active' && i.date >= state.startDate)
+    .filter(i => i.status === 'active' && invPrincipalAtCost(state, i))
     .reduce((s, i) => s + (i.faceValue ? i.faceValue - i.amount : i.amount * (i.rate / 100) * (i.days / 365)), 0);
 }
 

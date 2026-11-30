@@ -51,6 +51,14 @@ export function startIsThisYear(state) {
   return new Date(state.startDate).getFullYear() === state.year;
 }
 
+// Trezorski zapis kupljen nakon početka praćenja: novac za kupnju nije unesen
+// kao trošak, pa je glavnica u stanju po cijeni kupnje i prinos se pribraja
+// kroz ulaganja. Zapis kupljen prije početka je u početnom stanju po nominali —
+// njegov prinos je tamo već uračunat i ne smije se brojati ponovo.
+export function invPrincipalAtCost(state, inv) {
+  return inv.date >= state.startDate;
+}
+
 export function isPlacaCat(c) { return /pla[cć]a/i.test(c.name); }
 export function isBudgetCat(c) { return /redovni/i.test(c.name); }
 

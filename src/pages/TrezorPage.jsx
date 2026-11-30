@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../store/AppContext.jsx';
-import { fmtEUR } from '../utils/finance.js';
+import { fmtEUR, invPrincipalAtCost } from '../utils/finance.js';
 
 // ─── Pomoćne funkcije ───────────────────────────────────────────────────────
 
@@ -524,6 +524,77 @@ function KalkulatorSection() {
   );
 }
 
+// ─── Zarada po ulaganju ─────────────────────────────────────────────────────
+// Ostvareno = zapis je dospio (naplaćen, reinvestiran ili čeka naplatu).
+// Očekivano = zapis još traje; prinos će se ostvariti na dospijeće.
+
+function EarningsSection({ items }) {
+  const byId = Object.fromEntries(items.map(i => [i.id, i]));
+  const rows = [...items]
+    .sort((a, b) => new Date(a.date) - new Date(b.date))
+    .map(i => ({ ...i, realized: i.status !== 'active' || i.isExpired }));
+
+  const realized = rows.filter(r => r.realized).reduce((s, r) => s + r.interest, 0);
+  const expected = rows.filter(r => !r.realized).reduce((s, r) => s + r.interest, 0);
+
+  if (rows.length === 0) {
+    return <div className="card"><div className="hero-empty">Nema ulaganja.</div></div>;
+  }
+
+  return (
+    <div className="card">
+      <div className="card-title"><h2>💰 Zarada po ulaganju</h2></div>
+
+      <div className="inv-summary-cards">
+        <div className="card inv-stat-card">
+          <div className="inv-stat-label">Ostvareno</div>
+          <div className="inv-stat-value pos">{fmtEUR2(realized)}</div>
+        </div>
+        <div className="card inv-stat-card">
+          <div className="inv-stat-label">Očekuje se</div>
+          <div className="inv-stat-value">{fmtEUR2(expected)}</div>
+        </div>
+        <div className="card inv-stat-card">
+          <div className="inv-stat-label">Ukupno</div>
+          <div className="inv-stat-value pos">{fmtEUR2(realized + expected)}</div>
+        </div>
+      </div>
+
+      <ul className="earn-list">
+        {rows.map(r => {
+          const from = r.reinvestedFromId && byId[r.reinvestedFromId];
+          return (
+            <li key={r.id} className={r.realized ? 'earn-done' : ''}>
+              <div className="earn-main">
+                <div className="earn-title">
+                  {fmtEUR(r.matVal)} · {fmtPct(r.rate)}
+                </div>
+                <div className="earn-meta">
+                  {fmtDate(r.date)} → {fmtDate(r.maturityDate)}
+                  {from && <> · ↩ iz zapisa od {fmtDate(from.date)}</>}
+                </div>
+                <div className="earn-meta">plaćeno {fmtEUR2(r.amount)}</div>
+              </div>
+              <div className="earn-right">
+                <div className="earn-amt pos">+{fmtEUR2(r.interest)}</div>
+                <div className={'earn-status' + (r.realized ? ' done' : '')}>
+                  {r.realized ? 'Ostvareno' : 'Očekuje se ' + fmtDate(r.maturityDate)}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="lt-row-sub" style={{ marginTop: 10 }}>
+        Prinos trezorskog zapisa je razlika između nominale (što dobiješ na dospijeće) i cijene kupnje.
+        Kod reinvestiranja ti se isplati ostatak dospjele nominale koji nije potreban za novi zapis —
+        to nije unaprijed isplaćen prinos novog zapisa.
+      </div>
+    </div>
+  );
+}
+
 // ─── Glavna stranica ─────────────────────────────────────────────────────────
 
 export default function TrezorPage() {
@@ -567,7 +638,7 @@ export default function TrezorPage() {
     setReinvestPrefil({
       faceValue: String(Math.round(matVal)),
       availableAmount: matVal,
-      interestToRecord: calcInterest(inv),
+      interestToRecord: invPrincipalAtCost(state, inv) ? calcInterest(inv) : 0,
       interestMonth: month,
       rate: inv.rate,
       days: inv.days,
@@ -579,9 +650,13 @@ export default function TrezorPage() {
   function handleMarkMatured(inv) {
     const interest = calcInterest(inv);
     const month    = parseInt(inv.maturityDate.split('-')[1]) - 1;
-    if (!confirm(`Označiti kao naplaćeno?\n\nZarada ${fmtEUR(Math.round(interest))} bit će evidentirana kao prihod (${MONTHS_SHORT[month]}) u kategoriji "${TREZOR_CAT_NAME}".`)) return;
+    const record   = invPrincipalAtCost(state, inv);
+    const msg = record
+      ? `Zarada ${fmtEUR(Math.round(interest))} bit će evidentirana kao prihod (${MONTHS_SHORT[month]}) u kategoriji "${TREZOR_CAT_NAME}".`
+      : `Zapis je kupljen prije početka praćenja, pa je njegova nominala (s prinosom) već u početnom stanju — prinos se ne upisuje ponovo kao prihod.`;
+    if (!confirm('Označiti kao naplaćeno?\n\n' + msg)) return;
     let ns = { ...state, investments: state.investments.map(i => i.id === inv.id ? { ...i, status: 'matured' } : i) };
-    ns = recordInterest(ns, interest, month);
+    if (record) ns = recordInterest(ns, interest, month);
     updateState(ns);
   }
 
@@ -635,6 +710,7 @@ export default function TrezorPage() {
 
       <div className={'type-toggle income'} style={{ margin: '0 0 12px' }}>
         <button className={tab === 'portfelj'   ? 'active' : ''} onClick={() => setTab('portfelj')}>Portfelj</button>
+        <button className={tab === 'zarada'     ? 'active' : ''} onClick={() => setTab('zarada')}>Zarada</button>
         <button className={tab === 'kalkulator' ? 'active' : ''} onClick={() => setTab('kalkulator')}>Kalkulator</button>
       </div>
 
@@ -664,6 +740,7 @@ export default function TrezorPage() {
         </div>
       )}
 
+      {tab === 'zarada'     && <EarningsSection items={enriched} />}
       {tab === 'kalkulator' && <KalkulatorSection />}
 
       {showAdd        && <AddModal onClose={() => setShowAdd(false)} />}
