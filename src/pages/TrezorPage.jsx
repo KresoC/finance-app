@@ -82,7 +82,7 @@ function ensureTrezorCat(state) {
 function recordInterest(state, amount, month) {
   let ns = ensureTrezorCat(state);
   const arr = [...(ns.actual[TREZOR_CAT_ID] || new Array(12).fill(0))];
-  arr[month] = (arr[month] || 0) + Math.round(amount);
+  arr[month] = Math.round(((arr[month] || 0) + amount) * 100) / 100;
   return { ...ns, actual: { ...ns.actual, [TREZOR_CAT_ID]: arr } };
 }
 
@@ -113,6 +113,10 @@ function AddModal({ prefill, onClose }) {
 
   // Za reinvest: koliko je na raspolaganju iz dospijeća
   const availableFromMaturity = prefill?.availableAmount || 0;
+  // Ostatak koji SKDD isplati na račun (dospjela nominala − cijena novog)
+  const leftover = purchasePrice !== null ? Math.round((availableFromMaturity - purchasePrice) * 100) / 100 : 0;
+  const recordedAmount = prefill?.recordLeftover ? leftover : (prefill?.interestToRecord || 0);
+  const recordMonthLabel = prefill ? MONTHS_SHORT[prefill.interestMonth] : '';
 
   function save() {
     if (!faceNum || !rateNum || !date || !daysNum) return;
@@ -134,8 +138,9 @@ function AddModal({ prefill, onClose }) {
       newState.investments = newState.investments.map(inv =>
         inv.id === prefill.reinvestedFromId ? { ...inv, status: 'reinvested' } : inv
       );
-      if (prefill.interestToRecord > 0)
-        newState = recordInterest(newState, prefill.interestToRecord, prefill.interestMonth);
+      const toRecord = prefill.recordLeftover ? leftover : prefill.interestToRecord;
+      if (toRecord > 0)
+        newState = recordInterest(newState, toRecord, prefill.interestMonth);
     }
     newState.investments.push(newInv);
     updateState(newState);
@@ -249,8 +254,14 @@ function AddModal({ prefill, onClose }) {
               </div>
               {isReinvest && availableFromMaturity > 0 && (
                 <div className={'inv-preview-row inv-preview-diff ' + (purchasePrice <= availableFromMaturity ? 'pos' : 'neg')}>
-                  <span>{purchasePrice <= availableFromMaturity ? 'Ostaje ti' : 'Trebate dodati'}</span>
+                  <span>{purchasePrice <= availableFromMaturity ? 'Isplata na račun' : 'Trebaš dodati'}</span>
                   <span>{fmtEUR2(Math.abs(availableFromMaturity - purchasePrice))}</span>
+                </div>
+              )}
+              {isReinvest && recordedAmount > 0 && (
+                <div className="inv-preview-row">
+                  <span className="muted">Upisuje se kao prihod ({TREZOR_CAT_NAME}, {recordMonthLabel})</span>
+                  <span className="muted">{fmtEUR2(recordedAmount)}</span>
                 </div>
               )}
             </div>
@@ -632,10 +643,13 @@ export default function TrezorPage() {
   function handleReinvest(inv) {
     const matVal = calcMaturityValue(inv);
     const month  = parseInt(inv.maturityDate.split('-')[1]) - 1;
+    const atCost = invPrincipalAtCost(state, inv);
     setReinvestPrefil({
       faceValue: String(Math.round(matVal)),
       availableAmount: matVal,
-      interestToRecord: invPrincipalAtCost(state, inv) ? calcInterest(inv) : 0,
+      // Lanac nakon početka praćenja: prinos starog zapisa; inače ostatak isplaćen na račun
+      interestToRecord: atCost ? calcInterest(inv) : 0,
+      recordLeftover: !atCost,
       interestMonth: month,
       rate: inv.rate,
       days: inv.days,

@@ -51,12 +51,20 @@ export function startIsThisYear(state) {
   return new Date(state.startDate).getFullYear() === state.year;
 }
 
-// Trezorski zapis kupljen nakon početka praćenja: novac za kupnju nije unesen
-// kao trošak, pa je glavnica u stanju po cijeni kupnje i prinos se pribraja
-// kroz ulaganja. Zapis kupljen prije početka je u početnom stanju po nominali —
-// njegov prinos je tamo već uračunat i ne smije se brojati ponovo.
+// Lanac zapisa (kupljen nakon početka praćenja): novac za kupnju nije unesen
+// kao trošak, pa je glavnica u stanju po cijeni kupnje — očekivani prinos se
+// pribraja kroz ulaganja, a pri dospijeću se upisuje prinos kao prihod.
+// Lanac koji počinje prije početka praćenja je u početnom stanju po nominali:
+// očekivani prinos se ne pribraja, a pri reinvestiranju se kao prihod upisuje
+// ostatak koji SKDD isplati na račun. Reinvestirani zapis nasljeđuje pravilo
+// od prvog zapisa u lancu.
 export function invPrincipalAtCost(state, inv) {
-  return inv.date >= state.startDate;
+  const byId = id => (state.investments || []).find(i => i.id === id);
+  let root = inv;
+  for (let guard = 0; root.reinvestedFromId && byId(root.reinvestedFromId) && guard < 50; guard++) {
+    root = byId(root.reinvestedFromId);
+  }
+  return root.date >= state.startDate;
 }
 
 export function isPlacaCat(c) { return /pla[cć]a/i.test(c.name); }
