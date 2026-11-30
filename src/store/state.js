@@ -1,4 +1,5 @@
 import { defaultLongTerm } from '../utils/longterm.js';
+import { normalizeInvestments } from '../utils/tbill.js';
 
 export const STORAGE_KEY = 'kucneFinancije_v1';
 export const MONTHS_HR = ['Sij','Velj','Ozu','Tra','Svi','Lip','Srp','Kol','Ruj','Lis','Stu','Pro'];
@@ -89,6 +90,7 @@ export function loadState() {
         parsed._migratedV2 = true;
       }
       if (!parsed.investments)  parsed.investments  = [];
+      normalizeInvestments(parsed);
       if (!parsed.longTerm)     parsed.longTerm     = defaultLongTerm();
       if (!parsed.importRules)  parsed.importRules  = { merchants: {}, standingOrders: {} };
       if (!parsed.importedRefs) parsed.importedRefs = [];

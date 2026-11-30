@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { AppProvider, useApp, getSyncConfig, pullFromCloud, setSyncStatusCallback } from './store/AppContext.jsx';
 import { ensurePlanArrays } from './store/state.js';
+import { normalizeInvestments } from './utils/tbill.js';
 import Header from './components/Header.jsx';
 import Navigation from './components/Navigation.jsx';
 import FloatingAssistant from './components/FloatingAssistant.jsx';
@@ -26,6 +27,7 @@ function AppInner() {
       if (c.apiKey && c.binId) {
         pullFromCloud(true, remote => {
           ensurePlanArrays(remote);
+          normalizeInvestments(remote);
           // Cloud jos ne mora imati longTerm (starije verzije) — ne gazi lokalni.
           setStateSilent(prev => ({ ...remote, longTerm: remote.longTerm || prev.longTerm }));
         }).catch(() => {});

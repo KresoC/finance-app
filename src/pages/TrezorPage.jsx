@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../store/AppContext.jsx';
 import { fmtEUR, invPrincipalAtCost } from '../utils/finance.js';
+import { tbillPrice } from '../utils/tbill.js';
 
 // ─── Pomoćne funkcije ───────────────────────────────────────────────────────
 
@@ -38,11 +39,7 @@ function fmtEUR2(v) {
   return new Intl.NumberFormat('hr-HR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + ' EUR';
 }
 
-// Trezorski zapis — diskontni instrument
-// Cijena kupnje = nominalna vrijednost / (1 + prinos × dani/365)
-function calcPurchasePrice(faceValue, rate, days) {
-  return faceValue / (1 + (rate / 100) * (days / 365));
-}
+const calcPurchasePrice = tbillPrice;
 
 // Prinos = nominalna - cijena kupnje
 // Backward compat: stari zapisi (bez faceValue) koristili su amount × rate × days/365
