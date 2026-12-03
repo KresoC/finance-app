@@ -29,7 +29,11 @@ function AppInner() {
           ensurePlanArrays(remote);
           normalizeInvestments(remote);
           // Cloud jos ne mora imati longTerm (starije verzije) — ne gazi lokalni.
-          setStateSilent(prev => ({ ...remote, longTerm: remote.longTerm || prev.longTerm }));
+          setStateSilent(prev => ({
+            ...remote,
+            longTerm: remote.longTerm || prev.longTerm,
+            planItems: remote.planItems || prev.planItems,
+          }));
         }).catch(() => {});
       }
     }

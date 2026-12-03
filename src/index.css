@@ -799,7 +799,8 @@ td.inactive-cell.col-current { background: #f0f9ff; }
   position: fixed;
   inset: 0;
   background: rgba(0,0,0,0.4);
-  z-index: 300;
+  /* Iznad plutajućeg AI gumba (1001), inače prekriva donji desni kut prozora */
+  z-index: 1100;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -1591,3 +1592,31 @@ td.inactive-cell.col-current { background: #f0f9ff; }
 .earn-amt { font-weight: 700; font-size: 0.95rem; white-space: nowrap; }
 .earn-status { font-size: 0.7rem; color: #b45309; margin-top: 2px; white-space: nowrap; }
 .earn-status.done { color: #15803d; }
+
+/* Plan → stavke po datumu dospijeća */
+.plan-items-cell {
+  width: 100%; border: 1px dashed #0f766e; background: #f0fdfa; color: #0f766e;
+  border-radius: 6px; padding: 3px 4px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+  white-space: nowrap; text-align: right;
+}
+.plan-items-mark { margin-left: 3px; font-size: 0.7em; opacity: 0.7; }
+.plan-mobile-amount.has-items { color: #0f766e; border-color: #0f766e; border-style: dashed; }
+.pi-modal { max-width: 560px; }
+.pi-hint { font-size: 0.78rem; color: #64748b; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; line-height: 1.4; }
+.pi-group { border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+.pi-group.focus { border-color: #0f766e; box-shadow: 0 0 0 2px #ccfbf1; }
+.pi-group-head { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 4px; }
+.pi-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pi-list li { display: flex; align-items: baseline; gap: 8px; font-size: 0.8rem; color: #334155; }
+.pi-date { flex: 0 0 auto; color: #94a3b8; font-size: 0.74rem; min-width: 74px; }
+.pi-name { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.pi-to { font-size: 0.7rem; color: #0f766e; }
+.pi-amt { flex: 0 0 auto; font-weight: 600; white-space: nowrap; }
+.pi-del { flex: 0 0 auto; border: none; background: none; color: #dc2626; cursor: pointer; padding: 0 2px; }
+.pi-warn { font-size: 0.74rem; color: #b45309; margin: 2px 0 4px; }
+.pi-section-title { font-weight: 600; font-size: 0.85rem; margin: 16px 0 6px; color: #0f172a; }
+.pi-add-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.pi-add-row input { flex: 1 1 0; min-width: 0; }
+.pi-add-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.78rem; }
+.pi-paste { font-family: inherit; resize: vertical; margin-bottom: 8px; }
+.pi-preview { margin-top: 6px; }

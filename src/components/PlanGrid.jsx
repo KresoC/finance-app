@@ -5,6 +5,8 @@ import {
   plannedEndOfYear, startMonthIdx, startIsThisYear
 } from '../utils/finance.js';
 import { MONTHS_HR, MONTHS_LONG, ALL_MONTHS } from '../store/state.js';
+import PlanItemsModal from './PlanItemsModal.jsx';
+import { getItems } from '../utils/planItems.js';
 
 // ── useIsMobile ──────────────────────────────────────────────────────────────
 function useIsMobile() {
@@ -241,6 +243,7 @@ function PlanGridDesktop({ typeView }) {
 
   const [fillModal, setFillModal]     = useState(null);
   const [annualModal, setAnnualModal] = useState(null);
+  const [itemsModal, setItemsModal]   = useState(null);
 
   function updateCell(catId, month, val) {
     const v = parseFloat(val) || 0;
@@ -313,7 +316,7 @@ function PlanGridDesktop({ typeView }) {
       rows.push(
         <tr key={'g-' + groupLabel + idx} className="group-row">
           <td colSpan={14}>{groupLabel}</td>
-          <td colSpan={2}>{toggleBtn}</td>
+          <td colSpan={3}>{toggleBtn}</td>
         </tr>
       );
       lastGroup = groupLabel;
@@ -343,6 +346,7 @@ function PlanGridDesktop({ typeView }) {
             <button className="btn ghost small plan-fill-btn" title="Popuni sve" onClick={() => setFillModal({ groupName: c.group })}>≡</button>
           </td>
           <td></td>
+          <td></td>
         </tr>
       );
       return;
@@ -364,6 +368,16 @@ function PlanGridDesktop({ typeView }) {
           const isActive = months.includes(m);
           const colCls   = 'num' + (m === curM ? ' col-current' : '');
           if (!isActive) return <td key={m} className={'num inactive-cell' + (m === curM ? ' col-current' : '')}>-</td>;
+          if (getItems(state, c.id, state.year, m).length) {
+            return (
+              <td key={m} className={colCls}>
+                <button className="plan-items-cell" title="Iznos je zbroj stavki — klikni za detalje"
+                  onClick={() => setItemsModal({ cat: c, focus: { year: state.year, month: m } })}>
+                  {fmtEUR(vals[m])}<span className="plan-items-mark">▸</span>
+                </button>
+              </td>
+            );
+          }
           return (
             <td key={m} className={colCls}>
               <input
@@ -382,6 +396,9 @@ function PlanGridDesktop({ typeView }) {
         <td>
           <button className="btn ghost small plan-fill-btn" title="Godišnji raspored" onClick={() => setAnnualModal({ cat: c, catType: typeView })}>🗓</button>
         </td>
+        <td>
+          <button className="btn ghost small plan-fill-btn" title="Stavke po datumu dospijeća" onClick={() => setItemsModal({ cat: c, focus: null })}>📋</button>
+        </td>
       </tr>
     );
   });
@@ -399,6 +416,7 @@ function PlanGridDesktop({ typeView }) {
               <th className="num">God.</th>
               <th className="plan-col-icon" title="Popuni sve">≡</th>
               <th className="plan-col-icon" title="Godišnji raspored">🗓</th>
+              <th className="plan-col-icon" title="Stavke">📋</th>
             </tr>
           </thead>
           <tbody>
@@ -409,6 +427,7 @@ function PlanGridDesktop({ typeView }) {
                 <td key={m} className={'num' + (m === curM ? ' col-current' : '')}>{fmtEUR(t)}</td>
               ))}
               <td className="num">{fmtEUR(yearTotal)}</td>
+              <td></td>
               <td></td>
               <td></td>
             </tr>
@@ -430,12 +449,15 @@ function PlanGridDesktop({ typeView }) {
           onClose={() => setAnnualModal(null)}
         />
       )}
+      {itemsModal && (
+        <PlanItemsModal cat={itemsModal.cat} focus={itemsModal.focus} onClose={() => setItemsModal(null)} />
+      )}
     </>
   );
 }
 
 // ── MobileRow ────────────────────────────────────────────────────────────────
-function MobileRow({ item, onUpdate, onFill, onAnnual }) {
+function MobileRow({ item, onUpdate, onFill, onAnnual, onItems }) {
   const [editing, setEditing] = useState(false);
   const [val, setVal]         = useState(item.val > 0 ? String(Math.round(item.val)) : '');
   const inputRef              = useRef(null);
@@ -461,6 +483,9 @@ function MobileRow({ item, onUpdate, onFill, onAnnual }) {
         {!item.isGroup && (
           <button className="plan-mobile-annual-btn" onClick={onAnnual} title="Godišnji raspored">🗓</button>
         )}
+        {!item.isGroup && (
+          <button className="plan-mobile-annual-btn" onClick={onItems} title="Stavke po datumu dospijeća">📋</button>
+        )}
         {editing ? (
           <input
             ref={inputRef}
@@ -477,8 +502,10 @@ function MobileRow({ item, onUpdate, onFill, onAnnual }) {
             }}
           />
         ) : (
-          <button className={'plan-mobile-amount' + (item.val > 0 ? '' : ' empty')} onClick={startEdit}>
+          <button className={'plan-mobile-amount' + (item.val > 0 ? '' : ' empty') + (item.hasItems ? ' has-items' : '')}
+            onClick={item.hasItems ? onItems : startEdit}>
             {item.val > 0 ? fmtEUR(item.val) : <span>unesi</span>}
+            {item.hasItems && <span className="plan-items-mark">▸</span>}
           </button>
         )}
       </div>
@@ -495,6 +522,7 @@ function PlanGridMobile({ typeView }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [fillModal, setFillModal]     = useState(null);
   const [annualModal, setAnnualModal] = useState(null);
+  const [itemsModal, setItemsModal]   = useState(null);
 
   const cats = state.categories[typeView];
 
@@ -542,7 +570,8 @@ function PlanGridMobile({ typeView }) {
         groupName: null,
         cat: c,
         val,
-        annualMode: !!c.annualMode
+        annualMode: !!c.annualMode,
+        hasItems: getItems(state, c.id, state.year, activeMonth).length > 0
       });
     }
   });
@@ -608,6 +637,7 @@ function PlanGridMobile({ typeView }) {
                   item.isGroup ? { groupName: item.groupName } : { cat: item.cat }
                 )}
                 onAnnual={() => !item.isGroup && setAnnualModal({ cat: item.cat, catType: typeView })}
+                onItems={() => !item.isGroup && setItemsModal({ cat: item.cat, focus: { year: state.year, month: activeMonth } })}
               />
             ))
         }
@@ -650,6 +680,9 @@ function PlanGridMobile({ typeView }) {
           catType={annualModal.catType}
           onClose={() => setAnnualModal(null)}
         />
+      )}
+      {itemsModal && (
+        <PlanItemsModal cat={itemsModal.cat} focus={itemsModal.focus} onClose={() => setItemsModal(null)} />
       )}
     </div>
   );

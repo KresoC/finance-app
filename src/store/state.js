@@ -1,5 +1,6 @@
 import { defaultLongTerm } from '../utils/longterm.js';
 import { normalizeInvestments } from '../utils/tbill.js';
+import { applyPlanItems } from '../utils/planItems.js';
 
 export const STORAGE_KEY = 'kucneFinancije_v1';
 export const MONTHS_HR = ['Sij','Velj','Ozu','Tra','Svi','Lip','Srp','Kol','Ruj','Lis','Stu','Pro'];
@@ -62,6 +63,7 @@ export function ensurePlanArrays(s) {
     if (!c.months) c.months = ALL_MONTHS.slice();
     if (c.group && !s.groupPlan[c.group]) s.groupPlan[c.group] = new Array(12).fill(0);
   });
+  applyPlanItems(s);
 }
 
 export function loadState() {
