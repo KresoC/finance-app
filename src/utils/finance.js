@@ -424,6 +424,15 @@ export function projectionForYear(state, year) {
   });
 }
 
+// Procjena kraja prethodne godine — ono što bi trebalo biti početno stanje
+// otvorene godine. Početno stanje se sprema fiksno pri kreiranju godine, pa se
+// s vremenom razilazi od žive procjene; null ako prethodne godine nema.
+export function prevYearProjection(state) {
+  if (!state.yearsData?.[state.year - 1]?.plan) return null;
+  const v = projectionForYear(state, state.year - 1);
+  return v === null ? null : Math.round(v * 100) / 100;
+}
+
 // Generira plan za novu godinu na temelju actuals prethodne godine.
 // categories = state.categories ({ income: [...], expense: [...] })
 // prevYearData = state.yearsData[prevYear] ({ actual: {...}, plan: {...} })

@@ -4,7 +4,7 @@ import {
   fmtEUR, currentMonthIdx, activeBillingMonth, currentBalance, projectionYearEnd, chainedProjectionYearEnd,
   plannedEndOfYear, plannedIncomeMonth, plannedExpenseMonth, actualIncomeMonth,
   actualExpenseMonth, plannedBalanceEndMonth, actualBalanceEndMonth, dayOfMonthFraction,
-  startMonthIdx, startIsThisYear, isPlacaCat, decSalaryNextJan, forecastRemaining, forecastRemainingDetail, invPrincipalAtCost, MONTHS_HR, MONTHS_LONG
+  startMonthIdx, startIsThisYear, isPlacaCat, decSalaryNextJan, forecastRemaining, forecastRemainingDetail, invPrincipalAtCost, prevYearProjection, MONTHS_HR, MONTHS_LONG
 } from '../utils/finance.js';
 
 function HeroCard({ state }) {
@@ -62,6 +62,10 @@ function RemainingList({ lines }) {
 }
 
 function StatGrid({ state }) {
+  const { updateState } = useApp();
+  const prevProj = prevYearProjection(state);
+  const staleStart = prevProj !== null && Math.abs(prevProj - state.initialBalance) >= 1;
+  const refreshStart = () => updateState(prev => ({ ...prev, initialBalance: prevProj }));
   const cb = currentBalance(state);
   const invReturns = activeInvReturns(state);
   const proj = chainedProjectionYearEnd(state);
@@ -81,6 +85,12 @@ function StatGrid({ state }) {
         <div className="card stat-card">
           <div className="stat-label">Cilj 31.12.</div>
           <div className="stat-value muted">{fmtEUR(goal)}</div>
+          {staleStart && (
+            <div className="stat-sub">
+              početno stanje {fmtEUR(state.initialBalance)}, a procjena 31.12.{state.year - 1}. je {fmtEUR(prevProj)}
+              <button className="btn ghost small stale-start-btn" onClick={refreshStart}>↻ Osvježi</button>
+            </div>
+          )}
         </div>
         <div className="card stat-card">
           <div className="stat-label">Razlika od cilja</div>

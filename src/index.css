@@ -1620,3 +1620,4 @@ td.inactive-cell.col-current { background: #f0f9ff; }
 .pi-add-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.78rem; }
 .pi-paste { font-family: inherit; resize: vertical; margin-bottom: 8px; }
 .pi-preview { margin-top: 6px; }
+.stale-start-btn { display: block; margin: 4px auto 0; padding: 2px 8px; font-size: 0.74rem; }

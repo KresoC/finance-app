@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApp } from '../store/AppContext.jsx';
 import { getSyncConfig, setSyncConfig, getAIConfig, setAIConfigObj, syncToCloud, pullFromCloud } from '../store/AppContext.jsx';
 import { ensurePlanArrays, clearHiddenPlan, defaultState, ALL_MONTHS, MONTHS_HR } from '../store/state.js';
-import { currentMonthIdx } from '../utils/finance.js';
+import { currentMonthIdx, prevYearProjection, fmtEUR } from '../utils/finance.js';
 
 function CategoryList({ type }) {
   const { state, updateState } = useApp();
@@ -193,6 +193,12 @@ function BasicSettings() {
   const [startDate, setStartDate] = useState(state.startDate);
   const [initialBalance, setInitialBalance] = useState(state.initialBalance);
   const [year, setYear] = useState(state.year);
+  const prevProj = prevYearProjection(state);
+
+  function takePrevProjection() {
+    setInitialBalance(prevProj);
+    updateState(prev => ({ ...prev, initialBalance: prevProj }));
+  }
 
   function save() {
     const newState = {
@@ -215,6 +221,17 @@ function BasicSettings() {
       <div className="form-row">
         <label>Stanje racuna na taj datum (EUR)</label>
         <input type="number" value={initialBalance} onChange={e => setInitialBalance(e.target.value)} step="0.01" />
+        {prevProj !== null && (
+          <div style={{ marginTop: 8 }}>
+            <button className="btn secondary small" onClick={takePrevProjection}>
+              ↻ Preuzmi procjenu 31.12.{state.year - 1}. ({fmtEUR(prevProj)})
+            </button>
+            <div className="muted" style={{ fontSize: '0.75rem', marginTop: 4 }}>
+              Početno stanje {state.year}. spremljeno je kad je godina kreirana i ne mijenja se samo.
+              Gumb ga postavlja na današnju procjenu kraja {state.year - 1}.
+            </div>
+          </div>
+        )}
       </div>
       <div className="form-row">
         <label>Godina</label>
