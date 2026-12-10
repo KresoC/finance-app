@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../store/AppContext.jsx';
 import { getSyncConfig, setSyncConfig, getAIConfig, setAIConfigObj, syncToCloud, pullFromCloud } from '../store/AppContext.jsx';
-import { ensurePlanArrays, defaultState, ALL_MONTHS, MONTHS_HR } from '../store/state.js';
+import { ensurePlanArrays, clearHiddenPlan, defaultState, ALL_MONTHS, MONTHS_HR } from '../store/state.js';
 import { currentMonthIdx } from '../utils/finance.js';
 
 function CategoryList({ type }) {
@@ -32,11 +32,13 @@ function CategoryList({ type }) {
     else { months.push(month); months.sort((a, b) => a - b); }
     const newState = {
       ...state,
+      plan: { ...state.plan },
       categories: {
         ...state.categories,
         [type]: state.categories[type].map(c => c.id === catId ? { ...c, months } : c)
       }
     };
+    clearHiddenPlan(newState);
     updateState(newState);
   }
 
@@ -48,11 +50,13 @@ function CategoryList({ type }) {
     else months = [cm];
     const newState = {
       ...state,
+      plan: { ...state.plan },
       categories: {
         ...state.categories,
         [type]: state.categories[type].map(c => c.id === catId ? { ...c, months } : c)
       }
     };
+    clearHiddenPlan(newState);
     updateState(newState);
   }
 

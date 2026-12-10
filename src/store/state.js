@@ -64,6 +64,21 @@ export function ensurePlanArrays(s) {
     if (c.group && !s.groupPlan[c.group]) s.groupPlan[c.group] = new Array(12).fill(0);
   });
   applyPlanItems(s);
+  clearHiddenPlan(s);
+}
+
+// Mjesec isključen kod kategorije (c.months) skriven je u Planu i ne može se
+// urediti, pa ni njegov planirani iznos ne smije ulaziti u izračun. Bez ovoga
+// je npr. Božićnica premještena iz prosinca u studeni i dalje brojala
+// prosinac. Zamjenjuje polja (ne mijenja postojeća), da radi i nad kopijom
+// stanja iz Postavki.
+export function clearHiddenPlan(s) {
+  [...s.categories.income, ...s.categories.expense].forEach(c => {
+    const arr = s.plan[c.id];
+    if (!c.months || !arr) return;
+    if (!arr.some((v, m) => v && !c.months.includes(m))) return;
+    s.plan[c.id] = arr.map((v, m) => (c.months.includes(m) ? v : 0));
+  });
 }
 
 export function loadState() {
