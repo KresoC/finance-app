@@ -70,6 +70,19 @@ export function invPrincipalAtCost(state, inv) {
 export function isPlacaCat(c) { return /pla[cć]a/i.test(c.name); }
 export function isBudgetCat(c) { return /redovni/i.test(c.name); }
 
+// Plaća koja stiže u siječnju je plaća za prosinac i pripada prethodnoj godini
+// (tamo je broji decSalaryNextJan, i to baš iz stvarnog siječanjskog unosa).
+// Godina koja se nastavlja na prethodnu zato je ne broji ni iz plana ni iz
+// stvarnog — inače bi se brojala dvaput. Prva praćena godina nema prethodnu,
+// pa siječanjska plaća ostaje u njoj. Svaka godina tako ima 12 plaća:
+// veljača–prosinac i siječanj iduće godine.
+export function salaryBelongsToPrevYear(state, c, m) {
+  return m === 0 && isPlacaCat(c) && !!state.yearsData?.[state.year - 1]?.plan;
+}
+const incPlan   = (state, c, m) => (salaryBelongsToPrevYear(state, c, m) ? 0 : (state.plan[c.id]?.[m] || 0));
+const incActual = (state, c, m) => (salaryBelongsToPrevYear(state, c, m) ? 0 : (state.actual[c.id]?.[m] || 0));
+const incYearSum = (state, c, get) => { let t = 0; for (let m = 0; m < 12; m++) t += get(state, c, m); return t; };
+
 export function plannedMonthByType(state, type, m) {
   let sum = 0;
   const seenGroups = new Set();
@@ -81,7 +94,7 @@ export function plannedMonthByType(state, type, m) {
         seenGroups.add(g);
       }
     } else {
-      sum += (state.plan[c.id] && state.plan[c.id][m]) || 0;
+      sum += type === 'income' ? incPlan(state, c, m) : ((state.plan[c.id] && state.plan[c.id][m]) || 0);
     }
   });
   return sum;
@@ -92,7 +105,7 @@ export function plannedExpenseMonth(state, m) { return plannedMonthByType(state,
 export function plannedNetMonth(state, m) { return plannedIncomeMonth(state, m) - plannedExpenseMonth(state, m); }
 
 export function actualIncomeMonth(state, m) {
-  return state.categories.income.reduce((s, c) => s + (state.actual[c.id]?.[m] || 0), 0);
+  return state.categories.income.reduce((s, c) => s + incActual(state, c, m), 0);
 }
 export function actualExpenseMonth(state, m) {
   return state.categories.expense.reduce((s, c) => s + (state.actual[c.id]?.[m] || 0), 0);
@@ -169,9 +182,9 @@ export function decSalaryNextJan(state) {
 // računa samo ono što se stvarno dogodilo — propušteni plan je tada propušten,
 // ne "još će doći". Tekući i budući ciklusi: stvarno ako postoji, inače plan.
 function effIncomeCat(state, c, m, bm) {
-  const a = state.actual[c.id]?.[m] || 0;
+  const a = incActual(state, c, m);
   if (m < bm) return a;
-  const p = state.plan[c.id]?.[m] || 0;
+  const p = incPlan(state, c, m);
   return a > 0 ? a : p;
 }
 
@@ -250,9 +263,7 @@ function projectionParts(state) {
   // max(godišnji plan, godišnji actuals) → nema dvostrukog brojanja
   state.categories.income.forEach(c => {
     if (!c.flexible) return;
-    const annualPlan = (state.plan[c.id] || []).reduce((s, v) => s + v, 0);
-    const annualActual = (state.actual[c.id] || []).reduce((s, v) => s + v, 0);
-    income += Math.max(annualPlan, annualActual);
+    income += Math.max(incYearSum(state, c, incPlan), incYearSum(state, c, incActual));
   });
   state.categories.expense.forEach(c => {
     if (!c.flexible || (c.group && state.useGroupPlan?.[c.group])) return;
@@ -295,10 +306,11 @@ export function forecastRemainingDetail(state) {
   const cm = currentMonthIdx(state);
   const bm = activeBillingMonth(state);
   const startM = Math.max(fromM, bm);
-  const inSoFar = (c, m) => (m <= cm ? (state.actual[c.id]?.[m] || 0) : 0);
-  const actualToDate = c => {
+  const actualOf = (c, m, inc) => (inc ? incActual(state, c, m) : (state.actual[c.id]?.[m] || 0));
+  const inSoFar = (c, m, inc) => (m <= cm ? actualOf(c, m, inc) : 0);
+  const actualToDate = (c, inc) => {
     let s = 0;
-    for (let m = fromM; m <= cm; m++) s += state.actual[c.id]?.[m] || 0;
+    for (let m = fromM; m <= cm; m++) s += actualOf(c, m, inc);
     return s;
   };
   const sumArr = arr => (arr || []).reduce((s, v) => s + (v || 0), 0);
@@ -306,10 +318,10 @@ export function forecastRemainingDetail(state) {
 
   // Fleksibilna: procjena je max(godišnji plan, godišnje primljeno), umanjeno za
   // ono što je već u stanju.
-  function flexLine(c, verbIn) {
-    const annualPlan = sumArr(state.plan[c.id]);
-    const annualActual = sumArr(state.actual[c.id]);
-    const got = actualToDate(c);
+  function flexLine(c, verbIn, inc) {
+    const annualPlan = inc ? incYearSum(state, c, incPlan) : sumArr(state.plan[c.id]);
+    const annualActual = inc ? incYearSum(state, c, incActual) : sumArr(state.actual[c.id]);
+    const got = actualToDate(c, inc);
     return {
       name: c.name, month: null, when: 'godišnje (fleksibilno)',
       amount: Math.max(annualPlan, annualActual) - got,
@@ -319,9 +331,9 @@ export function forecastRemainingDetail(state) {
 
   const income = [];
   state.categories.income.forEach(c => {
-    if (c.flexible) { const l = flexLine(c, 'primljeno'); if (keep(l.amount)) income.push(l); return; }
+    if (c.flexible) { const l = flexLine(c, 'primljeno', true); if (keep(l.amount)) income.push(l); return; }
     for (let m = startM; m < 12; m++) {
-      const amt = effIncomeCat(state, c, m, bm) - inSoFar(c, m);
+      const amt = effIncomeCat(state, c, m, bm) - inSoFar(c, m, true);
       if (keep(amt)) income.push({ name: c.name, month: m, amount: amt });
     }
   });
@@ -340,7 +352,7 @@ export function forecastRemainingDetail(state) {
       }
       return;
     }
-    if (c.flexible) { const l = flexLine(c, 'potrošeno'); if (keep(l.amount)) expense.push(l); return; }
+    if (c.flexible) { const l = flexLine(c, 'potrošeno', false); if (keep(l.amount)) expense.push(l); return; }
     for (let m = startM; m < 12; m++) {
       const amt = effExpenseCat(state, c, m, bm) - inSoFar(c, m);
       if (keep(amt)) expense.push({ name: c.name, month: m, amount: amt });

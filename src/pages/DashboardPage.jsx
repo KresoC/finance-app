@@ -832,6 +832,10 @@ function NextYearForecastCard({ state }) {
   // korektno rješavaju useGroupPlan (inače bi duplikali troškove)
   const nextState = {
     ...state,
+    // Iduća godina se nastavlja na otvorenu; ona ne mora biti u yearsData, a
+    // bez nje se siječanjska plaća iduće godine broji dvaput (vidi
+    // salaryBelongsToPrevYear).
+    yearsData: { ...(state.yearsData || {}), [state.year]: state.yearsData?.[state.year] || { plan: state.plan } },
     year: nextYear,
     plan:         nextData.plan         || {},
     actual:       nextData.actual       || {},
